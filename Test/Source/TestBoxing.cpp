@@ -109,6 +109,31 @@ namespace vl::reflection::description
 
 #endif
 
+void TestRepeatedValueEnumeration()
+{
+	vint calls = 0;
+	auto values = IValueEnumerable::Create(Range<vint>(1, 3).Select([&](vint x)
+	{
+		calls++;
+		return BoxValue(x);
+	}));
+	auto query = GetLazyList<vint>(values);
+	values = nullptr;
+	auto first = Ptr(query.CreateEnumerator());
+	auto second = Ptr(query.CreateEnumerator());
+	TEST_ASSERT(calls == 0);
+	TEST_ASSERT(first->Next() && first->Current() == 1 && first->Index() == 0);
+	TEST_ASSERT(second->Next() && second->Current() == 1 && second->Index() == 0);
+	TEST_ASSERT(second->Next() && second->Current() == 2 && second->Index() == 1);
+	TEST_ASSERT(first->Current() == 1 && calls == 3);
+	TEST_ASSERT(query.Repeat(2).Count() == 6 && calls == 9);
+	query = {};
+	TEST_ASSERT(first->Next() && first->Current() == 2);
+	TEST_ASSERT(first->Next() && first->Current() == 3);
+	TEST_ASSERT(second->Next() && second->Current() == 3);
+	TEST_ASSERT(!first->Next() && !second->Next() && calls == 12);
+}
+
 void TestVariantParameters()
 {
 	using T = Variant<vint, WString, Nullable<vint>, IDescriptable*, Ptr<IDescriptable>, Value>;
@@ -443,6 +468,7 @@ void TestVariantMetadata()
 TEST_FILE
 {
 #ifndef VCZH_DEBUG_NO_REFLECTION
+	TEST_CASE_VARIANT(TestRepeatedValueEnumeration)
 	TEST_CASE_VARIANT(TestVariantParameters)
 	TEST_CASE_VARIANT(TestVariantCollectionAndFunction)
 	TEST_CASE_VARIANT(TestVariantCollectionOptions)
